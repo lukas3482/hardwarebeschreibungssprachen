@@ -180,3 +180,14 @@ set_instance_assignment -name IO_STANDARD "2.5 V" -to UART_RX
 
 set_global_assignment -name QIP_FILE ram16k.qip
 set_global_assignment -name QIP_FILE rom32k.qip
+set_global_assignment -name SYSTEMVERILOG_FILE toplevel_c5g_hex4_uart.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../src/uc.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../src/cpu.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../src/alu.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../src/dreg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../src/instr_demux.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../src/jmp_ctrl.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../src/pcount.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../src/data_mem.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../src/mem_slice.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../src/sevenseg.sv

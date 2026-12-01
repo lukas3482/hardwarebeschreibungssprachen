@@ -31,7 +31,7 @@ logic [DW-1:0] alu_out;
 logic          alu_zr, alu_ng;
 logic          pc_load, pc_inc;
 
-instr_demux #(.DW(DW)) u_instr_demux (
+instr_demux u_instr_demux (
     .instr      (instr),
     .instr_type (instr_type),
     .instr_v    (instr_v),
@@ -58,11 +58,11 @@ assign m     = inM;
 assign aload = instr_type ? cmd_d1  : 1'b1;
 assign ad    = instr_type ? alu_out : instr_v;
 
-// Vorlagen-Register haben keinen Enable-Eingang -> en25m wird mit load verknüpft
 dreg #(.W(DW)) u_a (
     .rst_n  (rst_n),
     .clk50m (clk50m),
-    .load   (aload & en25m),
+    .en     (en25m),
+    .load   (aload),
     .d      (ad),
     .q      (a)
 );
@@ -70,7 +70,8 @@ dreg #(.W(DW)) u_a (
 dreg #(.W(DW)) u_d (
     .rst_n  (rst_n),
     .clk50m (clk50m),
-    .load   (dload & en25m),
+    .en     (en25m),
+    .load   (dload),
     .d      (alu_out),
     .q      (d)
 );
@@ -105,8 +106,9 @@ jmp_ctrl u_jmp_ctrl (
 pcount #(.W(PW)) u_pcount (
     .rst_n  (rst_n),
     .clk50m (clk50m),
-    .load   (pc_load & en25m),
-    .inc    (pc_inc  & en25m),
+    .en     (en25m),
+    .load   (pc_load),
+    .inc    (pc_inc),
     .cnt_in (a[PW-1:0]),
     .cnt    (pc)
 );

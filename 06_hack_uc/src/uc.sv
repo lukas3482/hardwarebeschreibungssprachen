@@ -70,7 +70,7 @@ rom32k rom32k_u0
 data_mem
 #(
     .DW         (DW),
-    .AW         (AW),
+    .AW         (AW)
 )
 data_mem_u0
 (
