@@ -15,6 +15,8 @@ vlog ../src/mem_slice.sv
 vlog ../src/data_mem.sv
 vlog ../src/uc.sv
 vlog ../src/sevenseg.sv
+vlog ../src/counter_pwm.sv
+vlog ../src/counter_pwm_wrapper.sv
 
 vlog ../fpga/toplevel_c5g_hex4_uart.sv
 
@@ -35,6 +37,12 @@ add wave -divider CPU
 add wave -radix unsigned /tb_digtop/dut/uc_u0/pc
 add wave -divider 7SEG
 add wave -radix hexadecimal /tb_digtop/dut/reg0x7002
+add wave -divider PWM
+add wave -radix unsigned /tb_digtop/dut/uc_u0/data_mem_u0/counter_pwm_wrapper_u0/reg_pwm_per
+add wave -radix unsigned /tb_digtop/dut/uc_u0/data_mem_u0/counter_pwm_wrapper_u0/reg_pwm_thr
+add wave -radix unsigned /tb_digtop/dut/uc_u0/data_mem_u0/counter_pwm_wrapper_u0/reg_pwm_cnt
+add wave /tb_digtop/dut/uc_u0/data_mem_u0/counter_pwm_wrapper_u0/pwm_en
+add wave /tb_digtop/dut/pwm
 run -all
 
 # (6) Bring up the wave window

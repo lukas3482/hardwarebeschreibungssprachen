@@ -1,9 +1,11 @@
 (LOOP)
-@29698      // Load A with the address to SW
+@29698      // Load A with the address to KEY (0x7402)
 D=M         // Load M(A) into register D
+@15         // KEYs are active low: 0xF = no key pressed
+D=D-A       // D = KEY - 15  -> 0 if no key pressed, < 0 if any key pressed
 @HIGH       // Load the program line for (HIGH) into A
-D;JGT       // ALU looks at D
-// we did not jump, so SW == 0
+D;JLT       // jump if any key is pressed
+// no key pressed
 // clear LEDG and set LEDR = 1
 @28672      // Load A with the address to LEDG
 M=0
@@ -29,4 +31,3 @@ D=A
 M=D
 @LOOP       // Prepare for jmp to loop
 0;JMP
-
