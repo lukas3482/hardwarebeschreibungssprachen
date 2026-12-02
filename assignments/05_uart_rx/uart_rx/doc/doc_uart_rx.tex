@@ -1,0 +1,134 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[ngerman]{babel}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{fancyvrb}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{hyperref}
+
+\lstset{basicstyle=\ttfamily\footnotesize, frame=single, columns=fullflexible,
+        keywordstyle=\color{blue}\bfseries, commentstyle=\color{green!50!black}}
+\lstdefinelanguage{SV}{morekeywords={module,endmodule,input,output,logic,always_comb,always_ff,
+        begin,end,assign,if,else,case,endcase,posedge,negedge,or,parameter,localparam,int},
+        morecomment=[l]{//}}
+
+% Screenshot einbinden, Platzhalter falls die Datei (noch) fehlt
+\newcommand{\shot}[1]{\IfFileExists{#1}{\includegraphics[width=\linewidth]{#1}}%
+  {\fbox{\parbox[c][4cm][c]{0.95\linewidth}{\centering Screenshot \texttt{#1} fehlt}}}}
+
+\title{Assignment 05 -- UART-Empfänger\\\large EIT HDL -- Doku}
+\author{Lukas Wolf}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Aufgabe}
+Das Modul \texttt{uart\_rx} empfängt UART-Rahmen mit einem START-Bit, acht Datenbits
+(LSB zuerst) und einem STOP-Bit. \texttt{rx} ist im Ruhezustand high. Die Bitdauer wird aus
+\texttt{fclk} (50\,MHz) und \texttt{fbaud} (115200) berechnet:
+$50\,000\,000 / 115\,200 = 434$ Takte pro Bit.
+
+\texttt{rx\_ready} wird am Ende des STOP-Bits gesetzt, \texttt{rx\_error} wenn \texttt{rx}
+während STOP mindestens einen Takt low ist. Beide werden bei Beginn eines neuen Rahmens
+gelöscht. \texttt{rx\_idle} ist während START, DATA und STOP low.
+
+\section{Implementierung}
+Das ganze Modul besteht aus einem einzigen \texttt{always\_ff}-Block mit einer
+Zustandsmaschine (IDLE, START, DATA, STOP), zwei Zählern und den Flip-Flops für die Ausgänge:
+\begin{itemize}
+  \item \texttt{cnt} zählt in jedem Bit von 0 bis \texttt{BIT-1} = 433 (Bitdauer).
+        Bei \texttt{cnt == BIT/2} (Bitmitte) wird abgetastet.
+  \item \texttt{bit\_nr} zählt die acht Datenbits.
+  \item \texttt{rx\_data} ist ein Schieberegister, \texttt{rx} wird von links hineingeschoben
+        (LSB zuerst).
+  \item \texttt{rx\_ready} und \texttt{rx\_error} werden direkt in der Zustandsmaschine gesetzt
+        und gelöscht. \texttt{rx\_idle} ist \texttt{state == IDLE}.
+\end{itemize}
+Die Zustände wechseln genau an den Bitgrenzen. Deshalb dauert STOP genau ein STOP-Bit lang
+und \texttt{rx\_error} wird einfach in jedem Takt von STOP mit \texttt{rx = 0} gesetzt.
+In IDLE steht \texttt{cnt} auf 1, weil beim Erkennen von \texttt{rx = 0} der erste Takt des
+START-Bits schon vorbei ist.
+
+\begin{lstlisting}[language=SV]
+case (state)
+    IDLE : begin
+        cnt <= 1;
+        if (~rx) begin  state <= START;  rx_ready <= 1'b0;  rx_error <= 1'b0;  end
+    end
+    START : if (cnt == BIT-1) state <= DATA;
+    DATA : begin
+        if (cnt == BIT/2) rx_data <= {rx, rx_data[7:1]};
+        if (cnt == BIT-1) begin
+            bit_nr <= bit_nr + 1'b1;
+            if (bit_nr == 3'd7) state <= STOP;
+        end
+    end
+    STOP : begin
+        if (~rx) rx_error <= 1'b1;
+        if (cnt == BIT-1) begin  state <= IDLE;  rx_ready <= 1'b1;  end
+    end
+endcase
+\end{lstlisting}
+
+\section{Verifikation}
+Die Testbench \texttt{tb\_uart\_rx} sendet mit dem vorhandenen \texttt{uart\_tx}. Über
+kombinatorische Logik kann sie \texttt{rx} auf 0 ziehen:
+\begin{lstlisting}[language=SV]
+assign tb_rx = tb_tx & ~tb_rx_force_low;
+\end{lstlisting}
+Gestartet wird mit \texttt{do sim\_tb\_uart\_rx.tcl} im Ordner \texttt{sim}. Gesendet werden
+\texttt{0xa5}, \texttt{0x5a}, \texttt{0xff}, \texttt{0x00}, dann \texttt{0x3c} mit einem
+1-Takt-Puls in der Mitte des STOP-Bits (Rahmenfehler) und noch einmal \texttt{0xa5}.
+Geprüft wird in der Mitte des START-Bits (\texttt{rx\_idle = 0}, Flags gelöscht) und nach
+\texttt{rx\_ready} (Daten, \texttt{rx\_error}, \texttt{rx\_idle = 1}).
+
+\VerbatimInput[fontsize=\scriptsize, frame=single]{transcript_uart_rx.txt}
+
+\begin{figure}[H]\centering
+  \shot{modelsim_uart_rx_1.png}
+  \caption{Gesamte Simulation: 6 Rahmen, \texttt{rx\_error} beim Rahmen \texttt{0x3c}.}
+\end{figure}
+
+\begin{figure}[H]\centering
+  \shot{modelsim_uart_rx_2.png}
+  \caption{Empfang von \texttt{0xa5}: \texttt{rx\_data} füllt sich von links, am Ende des
+  STOP-Bits \texttt{rx\_ready = 1}; \texttt{rx\_idle} ist während des Rahmens low.}
+\end{figure}
+
+\begin{figure}[H]\centering
+  \shot{modelsim_uart_rx_3.png}
+  \caption{Rahmenfehler bei \texttt{0x3c}: \texttt{tb\_rx\_force\_low} zieht \texttt{rx} in der
+  Mitte des STOP-Bits (\texttt{cnt} = 217) für einen Takt auf 0, mit der nächsten Flanke wird
+  \texttt{rx\_error} gesetzt.}
+\end{figure}
+
+\paragraph{Ergebnis} Alle Prüfungen melden OK, der Empfänger erfüllt die Spezifikation.
+
+\section{Diskussion der Implementierungsart}
+\begin{tabular}{>{\raggedright}p{3.4cm}>{\raggedright}p{5.8cm}>{\raggedright\arraybackslash}p{5.8cm}}
+\toprule
+Methode & Vorteile & Nachteile \\ \midrule
+\textbf{Ein \texttt{always\_ff} für FSM, Zähler und Flags} (gewählt) &
+Sehr kurz, alles was in einem Zustand passiert steht an einer Stelle. &
+Zähler und Flags sind keine eigenen Blöcke, bei größeren Designs unübersichtlich. \\[2mm]
+FSM mit \texttt{always\_comb} + eigene Blöcke pro Register (wie \texttt{uart\_tx}) &
+Klare Trennung, jedes Register einzeln erkennbar. &
+Viele Steuersignale und deutlich mehr Code. \\[2mm]
+16-fache Überabtastung mit Mehrheitsentscheid &
+Robuster gegen Störungen. &
+Mehr Logik, für die Angabe nicht nötig. \\[2mm]
+Synchronisierer (2 FFs) vor \texttt{rx} &
+Schützt vor Metastabilität (\texttt{rx} ist asynchron). &
+Weggelassen, damit das Design einfach bleibt; am FPGA sinnvoll. \\
+\bottomrule
+\end{tabular}
+
+\end{document}

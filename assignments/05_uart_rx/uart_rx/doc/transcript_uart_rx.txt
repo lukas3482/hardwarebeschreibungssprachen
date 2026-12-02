@@ -1,0 +1,20 @@
+OK   reset          | idle=1 ready=0 error=0 data=0x00
+---- sende 0xa5 ----
+OK   Rahmen laeuft  | idle=0 ready=0 error=0 data=0x00
+OK   Rahmen fertig  | idle=1 ready=1 error=0 data=0xa5
+---- sende 0x5a ----
+OK   Rahmen laeuft  | idle=0 ready=0 error=0 data=0xa5
+OK   Rahmen fertig  | idle=1 ready=1 error=0 data=0x5a
+---- sende 0xff ----
+OK   Rahmen laeuft  | idle=0 ready=0 error=0 data=0x5a
+OK   Rahmen fertig  | idle=1 ready=1 error=0 data=0xff
+---- sende 0x00 ----
+OK   Rahmen laeuft  | idle=0 ready=0 error=0 data=0xff
+OK   Rahmen fertig  | idle=1 ready=1 error=0 data=0x00
+---- sende 0x3c ----
+OK   Rahmen laeuft  | idle=0 ready=0 error=0 data=0x00
+OK   Rahmen fertig  | idle=1 ready=1 error=1 data=0x3c
+---- sende 0xa5 ----
+OK   Rahmen laeuft  | idle=0 ready=0 error=0 data=0x3c
+OK   Rahmen fertig  | idle=1 ready=1 error=0 data=0xa5
+PASS: alle Tests bestanden
