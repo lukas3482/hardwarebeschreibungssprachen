@@ -13,7 +13,8 @@ module uc
 
     output logic [DW-1:0] reg0x7000,
     output logic [DW-1:0] reg0x7001,
-    output logic [DW-1:0] reg0x7002
+    output logic [DW-1:0] reg0x7002,
+    output logic          pwm
 );
 
 // Internal Wire declaration
@@ -70,7 +71,7 @@ rom32k rom32k_u0
 data_mem
 #(
     .DW         (DW),
-    .AW         (AW),
+    .AW         (AW)
 )
 data_mem_u0
 (
@@ -87,7 +88,8 @@ data_mem_u0
     .reg0x7402      (reg0x7402),
     .reg0x7000      (reg0x7000),
     .reg0x7001      (reg0x7001),
-    .reg0x7002      (reg0x7002)
+    .reg0x7002      (reg0x7002),
+    .pwm            (pwm)
 );
 
 endmodule

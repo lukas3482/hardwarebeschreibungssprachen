@@ -17,23 +17,32 @@ module data_mem
     input logic [DW-1:0] reg0x7402,
     output logic [DW-1:0] reg0x7000,
     output logic [DW-1:0] reg0x7001,
-    output logic [DW-1:0] reg0x7002
+    output logic [DW-1:0] reg0x7002,
+
+    output logic          pwm
 );
 
 localparam RAM_START    = 15'h0000;
 localparam RAM_END      = 15'h3FFF;
+// Outputs
 localparam LEDG         = 15'h7000;
 localparam LEDR         = 15'h7001;
 localparam SEVENSEG     = 15'h7002;
+// PWM
+localparam PWM_START    = 15'h7200;
+localparam PWM_END      = 15'h7203;
+// Inputs
 localparam SW0          = 15'h7400;
 localparam SW1          = 15'h7401;
 localparam KEY          = 15'h7402;
+
 
 logic we_ram16k;
 logic [DW-1:0] data_out_ram16k;
 logic [DW-1:0] data_out_ledg;
 logic [DW-1:0] data_out_ledr;
 logic [DW-1:0] data_out_sevenseg;
+logic [DW-1:0] data_out_counter_pwm;
 
 assign we_ram16k = we && (addr <= RAM_END ) && (addr >= RAM_START);
 
@@ -91,6 +100,26 @@ mem_slice_sevenseg
     .data_out       (data_out_sevenseg)
 );
 
+// pwm
+counter_pwm_wrapper 
+#(
+    .DW          (DW),
+    .AW          (AW),
+    .ADDR_OFFSET (PWM_START)
+)
+counter_pwm_wrapper_u0
+(
+    .rst_n          (rst_n),
+    .clk_i          (clk50m),
+
+    .we_i           (we),           // data bus write enable
+    .data_in_i      (data_in),             // data bus from to mem
+    .addr_i         (addr),             // data bus address line
+    .data_out_o     (data_out_counter_pwm),             // data bus from mem to cpu
+
+    .pwm_o          (pwm)              // output to pin
+);
+
 // output muxer for data_out
 always_comb begin
     if ((addr >= RAM_START) && (addr <= RAM_END)) data_out = data_out_ram16k;
@@ -100,6 +129,7 @@ always_comb begin
     else if(addr == SW0)        data_out = reg0x7400;
     else if(addr == SW1)        data_out = reg0x7401;
     else if(addr == KEY)        data_out = reg0x7402;
+    else if((addr >= PWM_START) && (addr <= PWM_END)) data_out = data_out_counter_pwm;
     else                        data_out = '0;
 end
 

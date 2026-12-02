@@ -40,13 +40,83 @@ module toplevel_c5g_hex4_uart(
 //  REG/WIRE declarations
 //=======================================================
 
+logic           rst_n;
+logic           clk50m;
 
+// memory mapped IO registers of the uc
+logic [15:0]    reg0x7000;      // {LEDR[7:0], LEDG[7:0]}
+logic [15:0]    reg0x7001;      // LEDR[9:8]
+logic [15:0]    reg0x7002;      // {BIN3, BIN2, BIN1, BIN0}
 
+logic [15:0]    reg0x7400;      // {8'd0, SW[7:0]}
+logic [15:0]    reg0x7401;      // {14'd0, SW[9:8]}
+logic [15:0]    reg0x7402;      // {12'd0, KEY}
+
+logic pwm;
 
 //=======================================================
 //  Structural coding
 //=======================================================
 
+assign rst_n  = CPU_RESET_n;
+assign clk50m = CLOCK_50_B5B;
 
+// inputs (not registered, direct connection to the muxer)
+assign reg0x7400 = {8'd0,  SW[7:0]};
+assign reg0x7401 = {14'd0, SW[9:8]};
+assign reg0x7402 = {12'd0, KEY};
+
+// outputs
+assign {LEDR[7:0], LEDG[7:0]} = reg0x7000;
+assign LEDR[9:8]              = reg0x7001[1:0] & {10{pwm}};
+assign UART_TX                = 1'b0;
+
+uc
+#(
+    .DW         (16),
+    .AW         (15),
+    .PW         (15)
+)
+uc_u0
+(
+    .rst_n          (rst_n),
+    .clk50m         (clk50m),
+    .reg0x7400      (reg0x7400),
+    .reg0x7401      (reg0x7401),
+    .reg0x7402      (reg0x7402),
+    .reg0x7000      (reg0x7000),
+    .reg0x7001      (reg0x7001),
+    .reg0x7002      (reg0x7002),
+    .pwm            (pwm)
+);
+
+// seven segment displays (active low -> hex_no)
+sevenseg sevenseg_u0
+(
+    .bin_i          (reg0x7002[3:0]),
+    .hex_o          (),
+    .hex_no         (HEX0)
+);
+
+sevenseg sevenseg_u1
+(
+    .bin_i          (reg0x7002[7:4]),
+    .hex_o          (),
+    .hex_no         (HEX1)
+);
+
+sevenseg sevenseg_u2
+(
+    .bin_i          (reg0x7002[11:8]),
+    .hex_o          (),
+    .hex_no         (HEX2)
+);
+
+sevenseg sevenseg_u3
+(
+    .bin_i          (reg0x7002[15:12]),
+    .hex_o          (),
+    .hex_no         (HEX3)
+);
 
 endmodule
