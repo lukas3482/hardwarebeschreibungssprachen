@@ -69,7 +69,6 @@ assign reg0x7402 = {12'd0, KEY};
 // outputs
 assign {LEDR[7:0], LEDG[7:0]} = reg0x7000;
 assign LEDR[9:8]              = reg0x7001[1:0] & {10{pwm}};
-assign UART_TX                = 1'b0;
 
 uc
 #(
@@ -87,7 +86,9 @@ uc_u0
     .reg0x7000      (reg0x7000),
     .reg0x7001      (reg0x7001),
     .reg0x7002      (reg0x7002),
-    .pwm            (pwm)
+    .pwm            (pwm),
+    .uart_rx        (UART_RX),
+    .uart_tx        (UART_TX)
 );
 
 // seven segment displays (active low -> hex_no)

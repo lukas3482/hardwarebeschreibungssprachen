@@ -14,7 +14,9 @@ module uc
     output logic [DW-1:0] reg0x7000,
     output logic [DW-1:0] reg0x7001,
     output logic [DW-1:0] reg0x7002,
-    output logic          pwm
+    output logic          pwm,
+    input  logic          uart_rx,
+    output logic          uart_tx
 );
 
 // Internal Wire declaration
@@ -89,7 +91,9 @@ data_mem_u0
     .reg0x7000      (reg0x7000),
     .reg0x7001      (reg0x7001),
     .reg0x7002      (reg0x7002),
-    .pwm            (pwm)
+    .pwm            (pwm),
+    .uart_rx        (uart_rx),
+    .uart_tx        (uart_tx)
 );
 
 endmodule

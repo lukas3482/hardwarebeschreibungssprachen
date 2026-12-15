@@ -123,6 +123,9 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../src/pcount.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../src/data_mem.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../src/mem_slice.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../src/sevenseg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../src/uart_tx.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../src/uart_rx.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../src/uart_wrapper.sv
 
 set_instance_assignment -name IO_STANDARD LVDS -to CLOCK_125_p
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to CLOCK_50_B5B

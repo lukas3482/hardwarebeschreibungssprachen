@@ -17,6 +17,9 @@ vlog ../src/uc.sv
 vlog ../src/sevenseg.sv
 vlog ../src/counter_pwm.sv
 vlog ../src/counter_pwm_wrapper.sv
+vlog ../src/uart_tx.sv
+vlog ../src/uart_rx.sv
+vlog ../src/uart_wrapper.sv
 
 vlog ../fpga/toplevel_c5g_hex4_uart.sv
 

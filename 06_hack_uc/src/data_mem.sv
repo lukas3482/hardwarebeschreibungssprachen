@@ -19,7 +19,10 @@ module data_mem
     output logic [DW-1:0] reg0x7001,
     output logic [DW-1:0] reg0x7002,
 
-    output logic          pwm
+    output logic          pwm,
+    // UART
+    input  logic          uart_rx,
+    output logic          uart_tx
 );
 
 localparam RAM_START    = 15'h0000;
@@ -31,6 +34,9 @@ localparam SEVENSEG     = 15'h7002;
 // PWM
 localparam PWM_START    = 15'h7200;
 localparam PWM_END      = 15'h7203;
+// UART (TX: 0x7100..0x7102, RX: 0x7110..0x7113)
+localparam UART_START   = 15'h7100;
+localparam UART_END     = 15'h7113;
 // Inputs
 localparam SW0          = 15'h7400;
 localparam SW1          = 15'h7401;
@@ -43,6 +49,7 @@ logic [DW-1:0] data_out_ledg;
 logic [DW-1:0] data_out_ledr;
 logic [DW-1:0] data_out_sevenseg;
 logic [DW-1:0] data_out_counter_pwm;
+logic [DW-1:0] data_out_uart;
 
 assign we_ram16k = we && (addr <= RAM_END ) && (addr >= RAM_START);
 
@@ -120,6 +127,29 @@ counter_pwm_wrapper_u0
     .pwm_o          (pwm)              // output to pin
 );
 
+// uart
+uart_wrapper
+#(
+    .DW             (DW),
+    .AW             (AW),
+    .ADDR_OFFSET    (UART_START),
+    .FCLK           (50000000),
+    .BAUD           (115200)
+)
+uart_wrapper_u0
+(
+    .rst_ni         (rst_n),
+    .clk_i          (clk50m),
+
+    .we_i           (we),               // data bus write enable
+    .data_in_i      (data_in),          // data bus from cpu to mem
+    .addr_i         (addr),             // data bus address line
+    .data_out_o     (data_out_uart),    // data bus from mem to cpu
+
+    .rx_i           (uart_rx),          // UART RX line from pin
+    .tx_o           (uart_tx)           // UART TX line to pin
+);
+
 // output muxer for data_out
 always_comb begin
     if ((addr >= RAM_START) && (addr <= RAM_END)) data_out = data_out_ram16k;
@@ -130,6 +160,7 @@ always_comb begin
     else if(addr == SW1)        data_out = reg0x7401;
     else if(addr == KEY)        data_out = reg0x7402;
     else if((addr >= PWM_START) && (addr <= PWM_END)) data_out = data_out_counter_pwm;
+    else if((addr >= UART_START) && (addr <= UART_END)) data_out = data_out_uart;
     else                        data_out = '0;
 end
 
