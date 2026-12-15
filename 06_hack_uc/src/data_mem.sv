@@ -141,13 +141,13 @@ uart_wrapper_u0
     .rst_ni         (rst_n),
     .clk_i          (clk50m),
 
-    .we_i           (we),               // data bus write enable
-    .data_in_i      (data_in),          // data bus from cpu to mem
-    .addr_i         (addr),             // data bus address line
-    .data_out_o     (data_out_uart),    // data bus from mem to cpu
+    .we_i           (we),               
+    .data_in_i      (data_in),         
+    .addr_i         (addr),             
+    .data_out_o     (data_out_uart),    
 
-    .rx_i           (uart_rx),          // UART RX line from pin
-    .tx_o           (uart_tx)           // UART TX line to pin
+    .rx_i           (uart_rx),          
+    .tx_o           (uart_tx)         
 );
 
 // output muxer for data_out
