@@ -141,8 +141,8 @@ uart_tx #(
     .rst_ni     (rst_ni),
     .clk_i      (clk_i),
     .tx_en_i    (1'b1),        
-    .tx_start_i (rx_ready),     // fuers erste: jedes empfangene Byte startet eine Antwort
-    .tx_data_i  (8'h61),        // fuers erste: Antwort ist immer 'a'
+    .tx_start_i (rx_ready),     // jedes empfangene Byte startet eine Antwort
+    .tx_data_i  (rx_data),      // Antwort ist das empfangene Byte (Echo)
     .tx_o       (tx_o),
     .tx_idle_o  (tx_idle),
     .tx_done_o  (tx_done)     

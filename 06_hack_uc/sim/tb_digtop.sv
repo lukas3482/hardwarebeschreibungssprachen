@@ -24,6 +24,9 @@ module tb_digtop ();
 // Abkuerzung auf den PWM-Wrapper im data_mem
 `define pwm_wr dut.uc_u0.data_mem_u0.counter_pwm_wrapper_u0
 
+// UART Bitdauer (115200 baud, wie im data_mem eingestellt)
+localparam time T_BIT = 1s / 115200;
+
 // (3) DUT stimuli
 logic run_sim = 1'b1;
 int   errors  = 0;
@@ -51,8 +54,8 @@ initial begin
     // Programm ins ROM laden (wie in 04_memory, aber $readmemb, da binaer).
     // #1ns warten, damit altsyncram zuerst seine MIF laedt und wir danach ueberschreiben.
     #1ns;
-    // Testauswahl per Plusarg: vsim ... +TEST=jmp  (Default: pwm)
-    if (!$value$plusargs("TEST=%s", test)) test = "pwm";
+    // Testauswahl per Plusarg: vsim ... +TEST=jmp / +TEST=uart  (Default: pwm)
+    if (!$value$plusargs("TEST=%s", test)) test = "uart";
     if (test == "jmp")
         $readmemb("../asm/test_jmp.mem", tb_digtop.dut.uc_u0.rom32k_u0.altsyncram_component.mem_data);
     else
@@ -69,6 +72,13 @@ initial begin
         check_key(4'hF, 8'h00, 10'h000, 16'h0CAF);
         check_key(4'hE, 8'h01, 10'h000, 16'h0AFE);
         check_key(4'hF, 8'h00, 10'h000, 16'h0CAF);
+    end
+    else if (test == "uart") begin
+        // UART Echo (Hardware): jedes empfangene Byte wird zurueckgeschickt
+        #1us;
+        check_uart_echo("a");
+        check_uart_echo("b");
+        check_uart_echo("Z");
     end
     else begin
         // Programm test_pwm: PER = 1000, THR = 500, CTRL = 1, LEDR = 3,
@@ -145,6 +155,43 @@ task automatic check_pwm(input logic [15:0] exp_per,
         $display("PASS: 7seg zeigt PWM_CNT (%0d -> %0d)", cnt_a, cnt_b);
     else begin
         $error("FAIL: 7seg zeigt PWM_CNT nicht korrekt (%0d -> %0d)", cnt_a, cnt_b);
+        errors++;
+    end
+endtask
+
+// ein Byte an UART_RX senden (1 START, 8 DATA LSB first, 1 STOP)
+task automatic uart_send(input logic [7:0] data);
+    UART_RX = 1'b0;
+    #(T_BIT);
+    for (int i = 0; i < 8; i++) begin
+        UART_RX = data[i];
+        #(T_BIT);
+    end
+    UART_RX = 1'b1;
+    #(T_BIT);
+endtask
+
+// ein Byte von UART_TX empfangen (Abtastung in der Bitmitte)
+task automatic uart_receive(output logic [7:0] data);
+    @(negedge UART_TX);
+    #(T_BIT/2);
+    for (int i = 0; i < 8; i++) begin
+        #(T_BIT);
+        data[i] = UART_TX;
+    end
+    #(T_BIT);
+endtask
+
+// Byte senden und pruefen, dass genau dieses Byte zurueckkommt
+task automatic check_uart_echo(input logic [7:0] tx_byte);
+    logic [7:0] rx_byte;
+    fork
+        uart_send(tx_byte);
+        uart_receive(rx_byte);
+    join
+    if (rx_byte === tx_byte) $display("PASS: UART echo '%c' -> '%c'", tx_byte, rx_byte);
+    else begin
+        $error("FAIL: UART echo '%c' -> '%c' (0x%h)", tx_byte, rx_byte, rx_byte);
         errors++;
     end
 endtask
